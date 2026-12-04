@@ -23,6 +23,7 @@ def _run_once(chk: Check, ctx: Ctx) -> list[Result]:
     elapsed = int((time.monotonic() - start) * 1000)
     for r in results:
         r.ms = elapsed
+        r.check = chk.name
     return results
 
 

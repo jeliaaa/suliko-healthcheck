@@ -86,5 +86,24 @@ class DecideTests(unittest.TestCase):
         self.assertEqual(s["checks"]["a"]["runs"], 2)
 
 
+
+class CrashedMultiResultCheckTests(unittest.TestCase):
+    def test_a_crash_clears_when_the_check_runs_again(self):
+        s = fresh()
+        crash = Result("site_pages", False, "getaddrinfo failed", check="site_pages")
+        self.assertEqual(run(s, T0, crash).kind, "alert")
+        page = Result("site[www.suliko.ge/]", True, "HTTP 200", check="site_pages")
+        d = run(s, T0 + timedelta(hours=1), page)
+        self.assertEqual(d.kind, "recovery")
+        self.assertEqual(s["checks"], {})
+
+    def test_a_failing_item_still_counts(self):
+        s = fresh()
+        run(s, T0, Result("site_pages", False, "boom", check="site_pages"))
+        page = Result("site[www.suliko.ge/]", False, "HTTP 500", check="site_pages")
+        d = run(s, T0 + timedelta(hours=1), page)
+        self.assertEqual(d.failing, ["site[www.suliko.ge/]"])
+
+
 if __name__ == "__main__":
     unittest.main()
