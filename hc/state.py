@@ -85,6 +85,13 @@ def update_and_decide(
             entry["severity"] = r.severity
             checks[r.name] = entry
 
+    # A check that reports one result per item (site[...], tls[...]) is recorded under its own
+    # name only when it crashes. When it runs to the end again, that crash is over, even though
+    # no result carries the check's own name to clear it.
+    names = {r.name for r in results}
+    for done in {r.check for r in results if r.check and r.check not in names}:
+        checks.pop(done, None)
+
     failing = sorted(checks)
     alerted = set(state["alerted"])
     last_alert_at = _parse(state["last_alert_at"])
